@@ -7,6 +7,7 @@ import { Badge, SeverityBadge } from '@/components/ui/badge'
 import { Alert } from '@/components/ui/alert'
 import { MetricCard, formatNumber, formatCurrency, formatPercent } from '@/components/ui/metric-card'
 import { ScopeCharts } from './scope-charts'
+import { SyncScopeButton } from './sync-scope-button'
 
 interface Props {
   params: Promise<{ scopeId: string }>
@@ -204,12 +205,15 @@ export default async function ScopeDashboardPage({ params }: Props) {
             </p>
           )}
         </div>
-        <Link
-          href={`/scopes/${scopeId}/ads`}
-          className="px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors"
-        >
-          View Ad Scorecard
-        </Link>
+        <div className="flex items-center gap-3">
+          <SyncScopeButton scopeId={scopeId} />
+          <Link
+            href={`/scopes/${scopeId}/ads`}
+            className="px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors"
+          >
+            View Ad Scorecard
+          </Link>
+        </div>
       </div>
 
       {/* Alerts */}

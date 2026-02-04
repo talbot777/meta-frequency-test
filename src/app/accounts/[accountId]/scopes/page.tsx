@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui/alert'
 import { formatNumber, formatCurrency } from '@/components/ui/metric-card'
 import { CreateScopeForm } from './create-scope-form'
 import { ScopeSuggestions } from './scope-suggestions'
+import { SyncButton } from './sync-button'
 
 interface Props {
   params: Promise<{ accountId: string }>
@@ -124,6 +125,7 @@ export default async function ScopesPage({ params }: Props) {
             Group campaigns with shared conversion intent for accurate analysis
           </p>
         </div>
+        <SyncButton accountId={accountId} />
       </div>
 
       {/* Scope Suggestions */}

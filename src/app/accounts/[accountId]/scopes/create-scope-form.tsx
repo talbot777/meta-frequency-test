@@ -31,6 +31,10 @@ export function CreateScopeForm({ accountId }: Props) {
   const [kpiTarget, setKpiTarget] = useState('')
   const [selectedCampaigns, setSelectedCampaigns] = useState<string[]>([])
 
+  // Filter state
+  const [searchQuery, setSearchQuery] = useState('')
+  const [objectiveFilter, setObjectiveFilter] = useState<string>('all')
+
   useEffect(() => {
     async function loadCampaigns() {
       const { data, error } = await supabase
@@ -50,6 +54,26 @@ export function CreateScopeForm({ accountId }: Props) {
 
     loadCampaigns()
   }, [accountId, supabase])
+
+  // Get unique objectives for filter dropdown
+  const uniqueObjectives = useMemo(() => {
+    const objectives = new Set<string>()
+    campaigns.forEach(c => {
+      if (c.objective) objectives.add(c.objective)
+    })
+    return Array.from(objectives).sort()
+  }, [campaigns])
+
+  // Filter campaigns based on search and objective
+  const filteredCampaigns = useMemo(() => {
+    return campaigns.filter(campaign => {
+      const matchesSearch = searchQuery === '' ||
+        campaign.name.toLowerCase().includes(searchQuery.toLowerCase())
+      const matchesObjective = objectiveFilter === 'all' ||
+        campaign.objective === objectiveFilter
+      return matchesSearch && matchesObjective
+    })
+  }, [campaigns, searchQuery, objectiveFilter])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -114,6 +138,19 @@ export function CreateScopeForm({ accountId }: Props) {
         ? prev.filter(id => id !== campaignId)
         : [...prev, campaignId]
     )
+  }
+
+  const selectAllFiltered = () => {
+    const filteredIds = filteredCampaigns.map(c => c.id)
+    setSelectedCampaigns(prev => {
+      const newSet = new Set([...prev, ...filteredIds])
+      return Array.from(newSet)
+    })
+  }
+
+  const deselectAllFiltered = () => {
+    const filteredIds = new Set(filteredCampaigns.map(c => c.id))
+    setSelectedCampaigns(prev => prev.filter(id => !filteredIds.has(id)))
   }
 
   if (loading) {
@@ -201,21 +238,72 @@ export function CreateScopeForm({ accountId }: Props) {
         </p>
       </div>
 
-      {/* Campaign Selection */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+      {/* Campaign Filters */}
+      <div className="space-y-3">
+        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
           Select Campaigns ({selectedCampaigns.length} selected)
         </label>
-        <div className="border border-gray-300 dark:border-gray-700 rounded-lg max-h-60 overflow-y-auto">
-          {campaigns.length === 0 ? (
+
+        <div className="flex gap-3">
+          {/* Search */}
+          <div className="flex-1">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="Search by campaign name..."
+              className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
+            />
+          </div>
+
+          {/* Objective Filter */}
+          <div>
+            <select
+              value={objectiveFilter}
+              onChange={e => setObjectiveFilter(e.target.value)}
+              className="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
+            >
+              <option value="all">All Objectives</option>
+              {uniqueObjectives.map(obj => (
+                <option key={obj} value={obj}>{obj}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Select All / Deselect All */}
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={selectAllFiltered}
+            className="px-3 py-1 text-xs bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-md text-gray-700 dark:text-gray-300 transition-colors"
+          >
+            Select All ({filteredCampaigns.length})
+          </button>
+          <button
+            type="button"
+            onClick={deselectAllFiltered}
+            className="px-3 py-1 text-xs bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-md text-gray-700 dark:text-gray-300 transition-colors"
+          >
+            Deselect All
+          </button>
+        </div>
+
+        {/* Campaign List */}
+        <div className="border border-gray-300 dark:border-gray-700 rounded-lg max-h-72 overflow-y-auto">
+          {filteredCampaigns.length === 0 ? (
             <p className="p-4 text-gray-500 dark:text-gray-500 text-center">
-              No campaigns found for this account
+              {campaigns.length === 0
+                ? 'No campaigns found for this account'
+                : 'No campaigns match your filters'}
             </p>
           ) : (
-            campaigns.map(campaign => (
+            filteredCampaigns.map(campaign => (
               <label
                 key={campaign.id}
-                className="flex items-center p-3 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer border-b border-gray-200 dark:border-gray-800 last:border-0"
+                className={`flex items-center p-3 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer border-b border-gray-200 dark:border-gray-800 last:border-0 ${
+                  selectedCampaigns.includes(campaign.id) ? 'bg-blue-50 dark:bg-blue-950' : ''
+                }`}
               >
                 <input
                   type="checkbox"
